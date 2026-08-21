@@ -1,0 +1,439 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ *
+ * NOVA AI — design tokens
+ * Dark-first. Every colour is a runtime CSS variable so the theme can
+ * be swapped instantly without re-rendering the React tree.
+ * ------------------------------------------------------------------ */
+
+:root,
+[data-theme='dark'] {
+  --bg: #07070c;
+  --bg-deep: #040408;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-strong: rgba(255, 255, 255, 0.06);
+  --surface-solid: #0d0d16;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --fg: #ecedf6;
+  --fg-muted: #9797b3;
+  --fg-subtle: #6c6c85;
+  --accent: #7c5cff;
+  --accent-2: #22d3ee;
+  --accent-soft: rgba(124, 92, 255, 0.16);
+  --danger: #ff6b81;
+  --success: #34d9a4;
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+  --shadow-sm: 0 2px 10px -2px rgba(0, 0, 0, 0.5);
+  --glow: 0 0 60px -12px rgba(124, 92, 255, 0.55);
+  --blob-1: rgba(124, 92, 255, 0.38);
+  --blob-2: rgba(34, 211, 238, 0.22);
+  --blob-3: rgba(236, 72, 153, 0.18);
+  --grid-line: rgba(255, 255, 255, 0.045);
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #f4f4f9;
+  --bg-deep: #ececf4;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(255, 255, 255, 0.92);
+  --surface-solid: #ffffff;
+  --line: rgba(16, 16, 32, 0.09);
+  --line-strong: rgba(16, 16, 32, 0.16);
+  --fg: #14141f;
+  --fg-muted: #5c5c74;
+  --fg-subtle: #8686a0;
+  --accent: #6440ff;
+  --accent-2: #0891b2;
+  --accent-soft: rgba(100, 64, 255, 0.12);
+  --danger: #dc2743;
+  --success: #0f9d70;
+  --shadow-lg: 0 24px 60px -24px rgba(28, 28, 60, 0.28);
+  --shadow-sm: 0 2px 10px -3px rgba(28, 28, 60, 0.18);
+  --glow: 0 0 60px -14px rgba(100, 64, 255, 0.35);
+  --blob-1: rgba(124, 92, 255, 0.28);
+  --blob-2: rgba(34, 211, 238, 0.22);
+  --blob-3: rgba(236, 72, 153, 0.14);
+  --grid-line: rgba(16, 16, 40, 0.05);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-surface-solid: var(--surface-solid);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+}
+
+* {
+  border-color: var(--line);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* --- scrollbars ---------------------------------------------------- */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 99px;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-subtle);
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --- surfaces ------------------------------------------------------ */
+/* Surfaces intentionally set no border — pair them with the Tailwind
+   border utilities you actually want (`border border-line`, `border-b`, …)
+   so partial borders are never clobbered by a shorthand. */
+@utility glass {
+  background: var(--surface);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+@utility glass-strong {
+  background: var(--surface-strong);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+}
+
+@utility text-gradient {
+  background: linear-gradient(100deg, var(--fg) 12%, var(--accent) 55%, var(--accent-2) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility ring-glow {
+  box-shadow: var(--glow);
+}
+
+/* --- animations ---------------------------------------------------- */
+@keyframes nova-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(4%, -6%, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-5%, 4%, 0) scale(0.95);
+  }
+}
+
+@keyframes nova-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-3%, 5%, 0);
+  }
+}
+
+@keyframes nova-spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nova-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes nova-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nova-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nova-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nova-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+@keyframes nova-shimmer {
+  to {
+    background-position: 200% center;
+  }
+}
+
+@keyframes nova-bar {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-float {
+  animation: nova-float 26s ease-in-out infinite;
+}
+.animate-drift {
+  animation: nova-drift 34s ease-in-out infinite;
+}
+.animate-spin-slow {
+  animation: nova-spin-slow 22s linear infinite;
+}
+.animate-rise {
+  animation: nova-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-fade {
+  animation: nova-fade 0.4s ease both;
+}
+.animate-pop {
+  animation: nova-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-pulse-ring {
+  animation: nova-pulse-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--fg-subtle) 0%,
+    var(--fg) 45%,
+    var(--fg-subtle) 70%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nova-shimmer 2.4s linear infinite;
+}
+
+/* Animations are opt-out globally (settings toggle) and always off when
+   the OS asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* --- markdown ------------------------------------------------------ */
+.prose-nova {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--fg);
+  word-break: break-word;
+}
+/* Uniform vertical rhythm. Everything is flush by default and spacing is
+   added only between siblings, so the first child never pushes the bubble
+   out of alignment. Selectors are kept at equal specificity so the later
+   rule reliably wins. */
+.prose-nova > * {
+  margin: 0;
+}
+.prose-nova > * + * {
+  margin-top: 0.85em;
+}
+.prose-nova > * + :is(h1, h2, h3, h4) {
+  margin-top: 1.5em;
+}
+.prose-nova :is(h1, h2, h3, h4) {
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.prose-nova h1 {
+  font-size: 1.35rem;
+}
+.prose-nova h2 {
+  font-size: 1.18rem;
+}
+.prose-nova h3 {
+  font-size: 1.05rem;
+}
+.prose-nova h4 {
+  font-size: 0.97rem;
+}
+.prose-nova strong {
+  font-weight: 600;
+  color: var(--fg);
+}
+.prose-nova em {
+  font-style: italic;
+}
+.prose-nova a {
+  color: var(--accent-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.prose-nova a:hover {
+  color: var(--accent);
+}
+.prose-nova ul,
+.prose-nova ol {
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.prose-nova ul {
+  list-style: disc;
+}
+.prose-nova ol {
+  list-style: decimal;
+}
+.prose-nova li::marker {
+  color: var(--fg-subtle);
+}
+.prose-nova blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 1em;
+  color: var(--fg-muted);
+  font-style: italic;
+}
+.prose-nova hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.prose-nova code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--accent-soft);
+  color: var(--fg);
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+.prose-nova pre code {
+  all: unset;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  display: block;
+  white-space: pre;
+}
+.prose-nova table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  display: block;
+  overflow-x: auto;
+}
+.prose-nova th,
+.prose-nova td {
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+.prose-nova th {
+  background: var(--surface-strong);
+  font-weight: 600;
+}
