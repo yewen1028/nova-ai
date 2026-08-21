@@ -21,7 +21,7 @@ const ERROR_COPY = {
   },
   auth: {
     title: 'Authentication failed',
-    body: 'The API rejected your key. Check VITE_AI_API_KEY in your .env file.',
+    body: 'The provider rejected the key. Check AI_API_KEY in your .env file.',
   },
   'rate-limit': {
     title: 'Rate limited',

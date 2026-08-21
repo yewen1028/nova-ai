@@ -6,7 +6,7 @@
  * Every reply is tagged as mocked in the UI.
  * ------------------------------------------------------------------ */
 
-const NOTE = '\n\n---\n\n*Demo mode — this is a mock response. Add `VITE_AI_API_KEY` and `VITE_AI_API_URL` to `.env` to get real answers.*'
+const NOTE = '\n\n---\n\n*Demo mode — this is a mock response. Add `AI_API_KEY` to `.env` and restart the dev server to get real answers.*'
 
 const CANNED = [
   {

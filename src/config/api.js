@@ -1,15 +1,17 @@
 /* ------------------------------------------------------------------ *
  * NOVA AI — API configuration
  *
- * IMPORTANT:
- * Never expose production API keys in a frontend application.
- * Anything in `import.meta.env.VITE_*` is bundled into the JavaScript
- * that ships to the browser and can be read by any visitor.
- * Use a backend / serverless API proxy for production: point
- * VITE_AI_API_URL at your own endpoint (e.g. /api/chat) and keep the
- * provider key on the server.
+ * Two modes:
  *
- * For local prototyping the env placeholders below are fine.
+ *   proxy  (default) — VITE_AI_API_URL is a relative path, so the browser
+ *          posts to our own server/chatProxy.js, which holds the key.
+ *          Nothing secret is bundled. This is the supported setup.
+ *
+ *   direct (opt-in)  — VITE_AI_API_KEY + an absolute VITE_AI_API_URL make
+ *          the browser call the provider itself. Anything in
+ *          `import.meta.env.VITE_*` is compiled into the JavaScript that
+ *          ships to the browser and is readable by any visitor, so this
+ *          is for local prototyping against a throwaway key only.
  * ------------------------------------------------------------------ */
 
 const env = import.meta.env
@@ -24,7 +26,14 @@ function clean(value) {
 }
 
 export const API_KEY = clean(env.VITE_AI_API_KEY)
-export const API_URL = clean(env.VITE_AI_API_URL)
+export const API_URL = clean(env.VITE_AI_API_URL) || '/api/chat'
+
+/**
+ * A relative URL means we are talking to our own proxy (server/chatProxy.js),
+ * which holds the provider key server-side. In that mode the browser has
+ * — and needs — no key at all, so key-presence checks must not apply.
+ */
+export const USES_PROXY = API_URL.startsWith('/')
 export const API_MODEL = clean(env.VITE_AI_MODEL) || 'claude-sonnet-4-5'
 
 /**
@@ -41,6 +50,8 @@ export const API_PROVIDER = (clean(env.VITE_AI_PROVIDER) || detectProvider()).to
 
 function detectProvider() {
   const url = clean(env.VITE_AI_API_URL).toLowerCase()
+  // Our own proxy speaks the { message, history } shape.
+  if (!url || url.startsWith('/')) return 'custom'
   if (url.includes('anthropic.com')) return 'anthropic'
   if (url.includes('/chat/completions')) return 'openai'
   if (url.includes('generativelanguage.googleapis.com')) return 'gemini'
@@ -61,11 +72,16 @@ export const HISTORY_LIMIT = 20
 /** Milliseconds before a request is aborted. */
 export const REQUEST_TIMEOUT = 60_000
 
-/** True when both a key and an endpoint are present. */
-export const isConfigured = () => Boolean(API_KEY && API_URL)
+/**
+ * True when a request can be attempted. In proxy mode the endpoint is
+ * enough — the key lives on the server, and whether it is actually set
+ * there is reported by the proxy as a 503 at call time.
+ */
+export const isConfigured = () => Boolean(API_URL && (USES_PROXY || API_KEY))
 
 /** Human-readable reason the API is unusable, or null when it is fine. */
 export function configurationIssue() {
+  if (USES_PROXY) return null
   if (!API_URL && !API_KEY) return 'no-config'
   if (!API_URL) return 'no-url'
   if (!API_KEY) return 'no-key'

@@ -26,10 +26,14 @@ tagged `Demo` in the UI, so you can evaluate the interface immediately.
 ## Connecting a real API
 
 1. **Copy the template** — `cp .env.example .env`
-2. **Enter your API key** — set `VITE_AI_API_KEY=sk-...`
-3. **Enter your endpoint** — set `VITE_AI_API_URL=https://...`
+2. **Enter your API key** — set `AI_API_KEY=gsk_...` (no `VITE_` prefix — see below)
+3. **Enter your endpoint** — set `AI_API_URL=https://...`
 4. **Restart the dev server** — Vite only reads `.env` at startup
 5. **Test the connection** — open **Settings → API → Test API Connection**
+
+The browser posts to `/api/chat`, which is served by `server/chatProxy.js` and
+holds the key. **The key is never sent to the browser**, so the omitted `VITE_`
+prefix in step 2 is deliberate, not a typo.
 
 Success shows `✓ API connection successful` with the provider, model and
 round-trip time. Failure shows `✕ API connection failed` plus the HTTP status
@@ -37,51 +41,143 @@ and provider error message.
 
 ### Ready-made endpoints
 
-| Provider | `VITE_AI_API_URL` | `VITE_AI_PROVIDER` |
+| Provider | `AI_API_URL` | `AI_PROVIDER` |
 | --- | --- | --- |
 | Anthropic | `https://api.anthropic.com/v1/messages` | `anthropic` |
 | OpenAI | `https://api.openai.com/v1/chat/completions` | `openai` |
 | OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `openai` |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` | `gemini` |
 | Ollama (local) | `http://localhost:11434/v1/chat/completions` | `openai` |
-| Your own backend | `/api/chat` | `custom` |
 
-`VITE_AI_PROVIDER` is auto-detected from the URL when omitted.
+The bundled proxy is the default and needs no entry here — it reads `AI_API_URL`
+and talks to any of the above on the browser's behalf.
+
+`AI_PROVIDER` is auto-detected from the URL when omitted.
 
 ### Environment variables
 
+Server-side only — **never** reach the browser:
+
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `VITE_AI_API_KEY` | yes | — | Provider key |
-| `VITE_AI_API_URL` | yes | — | Chat endpoint |
-| `VITE_AI_PROVIDER` | no | auto | `openai` / `anthropic` / `gemini` / `custom` |
-| `VITE_AI_MODEL` | no | `claude-sonnet-4-5` | Model id sent to the provider |
-| `VITE_AI_MAX_TOKENS` | no | `1024` | Reply length cap |
+| `AI_API_KEY` | yes | — | Provider key |
+| `AI_API_URL` | no | Groq chat completions | Upstream chat endpoint |
+| `AI_PROVIDER` | no | auto | `openai` / `anthropic` / `gemini` |
+| `AI_MODEL` | no | `openai/gpt-oss-120b` | Model id sent to the provider |
+| `AI_MAX_TOKENS` | no | `2048` | Reply length cap |
+| `TRUST_PROXY` | no | `0` | Honour `X-Forwarded-For` for rate-limit identity |
+| `ALLOWED_ORIGINS` | no | — | Extra origins allowed to POST `/api/chat` |
+
+Browser-visible — must contain no secrets:
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `VITE_AI_API_URL` | no | `/api/chat` | Where the UI sends chat requests |
+
+> `AI_MAX_TOKENS` is a shared budget on reasoning models (gpt-oss, o-series):
+> reasoning tokens count against it, and exhausting it returns empty content.
+> Leave headroom.
 
 ### Using a different request shape
 
-Everything provider-specific lives in two functions in
-`src/services/aiService.js`:
+Provider-specific shaping lives in `server/chatProxy.js`:
 
-- `buildRequest(message, history)` — headers + JSON body
-- `parseResponse(data)` — pulls the reply text out of the payload
+- `buildUpstream(config, message, turns)` — headers + JSON body
+- `parseUpstream(data)` — pulls the reply text out of the payload
 
-Add a case to each and set `VITE_AI_PROVIDER` to match.
+Add a case to each and set `AI_PROVIDER` to match. (`src/services/aiService.js`
+has equivalent functions used only in direct mode, when the browser calls a
+provider without the proxy.)
 
 ---
 
-## ⚠️ Security
+## Security
 
-> **Never expose production API keys in a frontend application.**
-> Anything prefixed `VITE_` is compiled into the JavaScript bundle and is
-> readable by every visitor. For production, point `VITE_AI_API_URL` at your own
-> backend or serverless function and keep the provider key server-side.
+### Where the key lives
+
+Anything prefixed `VITE_` is compiled into the JavaScript bundle and is readable
+by every visitor. The provider key is therefore **not** prefixed: it is read by
+`server/chatProxy.js`, mounted at `/api/chat` by Vite in dev and preview. The
+browser holds no credential, which also sidesteps the CORS restrictions that
+Anthropic and OpenAI apply to browser-origin requests.
 
 `.env` is gitignored; only `.env.example` is tracked. No key is ever rendered in
 the UI — Settings shows connection status only.
 
-Some providers (Anthropic, OpenAI) also block browser-origin requests via CORS.
-A backend proxy solves that too.
+### Rate limiting
+
+Defaults live in `shared/limits.js`: **12 requests/minute**, **120/hour**, and a
+**800 ms** minimum gap between sends.
+
+The limit is enforced in two places, and only one of them counts:
+
+| Layer | File | Purpose |
+| --- | --- | --- |
+| Server | `server/chatProxy.js` | **The actual control.** Keyed by IP, checked before any work |
+| Browser | `src/lib/clientLimiter.js` | UX only — instant feedback, stops runaway retry loops |
+
+> The browser limit is **not** a security boundary — anyone can bypass it with
+> devtools. It exists so users get an immediate message instead of a round-trip
+> 429. Never treat it as protection.
+
+Client-side counters persist to `localStorage`, so a refresh does not hand out a
+fresh budget. Exceeding a limit returns `429` with a `Retry-After` header.
+
+### What the proxy enforces
+
+Every request to `/api/chat` is checked, in this order — rate limit first, so a
+flood is cheap to reject:
+
+| Check | Response |
+| --- | --- |
+| Non-POST method | `405` |
+| Cross-origin (`Sec-Fetch-Site` / `Origin`) | `403` |
+| Wrong `Content-Type` | `415` |
+| Rate limit exceeded | `429` + `Retry-After` |
+| Body over 128 KB | `413` |
+| Malformed JSON | `400` |
+| Empty message | `400` |
+| Message over 8,000 chars | `413` |
+| Upstream timeout (60 s) | `504` |
+
+Input is normalised by `shared/sanitize.js` before it reaches the model: control
+characters, zero-width characters and bidirectional overrides are stripped —
+these hide text from a human reader while the model still consumes it. History is
+clamped to 20 turns and to the `user`/`assistant` roles, so a caller cannot
+inject a forged `system` turn.
+
+Provider errors are passed through `redactSecrets()`, because some providers echo
+the offending credential back in a `401` body.
+
+### Browser hardening
+
+- **CSP** — injected at build time (`vite.config.js`), including
+  `script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'` and
+  `connect-src 'self'`. Dev is excluded because Vite's HMR client needs inline
+  scripts; allowing `'unsafe-inline'` would defeat the policy in the build that
+  actually ships. The theme bootstrap lives in `public/theme-boot.js` rather than
+  inline so the policy needs no script exceptions.
+- **Link safety** — model output is untrusted. `react-markdown` escapes raw HTML,
+  but link targets are still attacker-controlled, so `Markdown.jsx` renders
+  anything outside `https`/`http`/`mailto`/`tel` as inert text and marks external
+  links `noopener noreferrer nofollow ugc`.
+
+### Deploying
+
+`server/chatProxy.js` is a plain `(req, res, next)` handler with no framework
+dependency — mount it in Express or wrap it in a serverless function. Two things
+must change first:
+
+1. **The rate limiter is per-process** (in-memory `Map`). Behind more than one
+   replica the effective limit multiplies by the number of instances. Back it
+   with Redis or your platform's rate-limit primitive.
+2. **There is no authentication**, so limits key off IP alone. Shared NATs share a
+   budget; a rotating-IP caller gets a fresh one. Add per-user identity if the
+   endpoint is public.
+
+Set `TRUST_PROXY=1` **only** behind a proxy that overwrites `X-Forwarded-For`.
+Otherwise clients forge the header and mint unlimited identities, defeating the
+limiter entirely.
 
 ---
 
@@ -141,8 +237,20 @@ src/
 │                   useSpeechSynthesis, useParallax
 ├── services/       aiService (real API), mockService (demo mode)
 ├── config/         api.js — all env reading and provider detection
-├── lib/            utils.js
+├── lib/            utils.js, clientLimiter.js (UX-only rate limit)
 ├── App.jsx  main.jsx  index.css
+
+server/
+└── chatProxy.js    key-holding /api/chat handler — rate limit, origin
+                    check, body caps, upstream call. The security boundary.
+
+shared/             imported by BOTH browser and server
+├── limits.js       rate limits and size caps, single source of truth
+├── rateLimiter.js  sliding-window limiter
+└── sanitize.js     input normalisation + secret redaction
+
+public/
+└── theme-boot.js   pre-paint theme, external so CSP needs no inline script
 ```
 
 ## Scripts

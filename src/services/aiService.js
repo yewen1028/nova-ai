@@ -22,6 +22,9 @@ import {
   configurationIssue,
   isConfigured,
 } from '../config/api.js'
+import { MAX_MESSAGE_CHARS } from '../../shared/limits.js'
+import { normalizeInput, redactSecrets } from '../../shared/sanitize.js'
+import { consumeRateLimit } from '../lib/clientLimiter.js'
 import { mockReply } from './mockService.js'
 
 /** Error carrying a machine-readable `kind` so the UI can pick a state. */
@@ -77,9 +80,11 @@ function buildRequest(message, history) {
       break
 
     case 'custom':
-      // Shape for your own backend proxy — adapt freely.
-      headers.Authorization = `Bearer ${API_KEY}`
-      body = { message, history: turns, model: API_MODEL }
+      // Shape our own proxy expects (server/chatProxy.js).
+      // No Authorization header in proxy mode: the browser holds no key,
+      // and sending an empty bearer would only invite confusion.
+      if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`
+      body = { message, history: turns }
       break
 
     case 'openai':
@@ -196,10 +201,23 @@ async function callApi(message, history, { signal } = {}) {
       (data && (data.error?.message || data.error || data.message)) ||
       (typeof data === 'string' ? data.slice(0, 300) : '') ||
       res.statusText
+
+    // Rate limits get their own message: the fix is to wait, not retry.
+    if (res.status === 429) {
+      const retryAfter = Number(res.headers.get('retry-after'))
+      const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? ` Try again in ${retryAfter}s.` : ''
+      throw new AIError(
+        'rate-limit',
+        'Rate limit reached.',
+        `${redactSecrets(String(detail))}${wait}`.trim(),
+      )
+    }
+
     throw new AIError(
       errorKindFromStatus(res.status),
       `AI service returned ${res.status}.`,
-      typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 300),
+      // Providers echo the offending credential in some 401 bodies.
+      redactSecrets(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 300),
     )
   }
 
@@ -208,8 +226,8 @@ async function callApi(message, history, { signal } = {}) {
     throw new AIError(
       'parse',
       'The response could not be read.',
-      `Unrecognised payload shape. Adapt parseResponse() in src/services/aiService.js. Received: ${JSON.stringify(
-        data,
+      `Unrecognised payload shape. Adapt parseResponse() in src/services/aiService.js. Received: ${redactSecrets(
+        JSON.stringify(data),
       ).slice(0, 300)}`,
     )
   }
@@ -229,6 +247,28 @@ async function callApi(message, history, { signal } = {}) {
  * @returns {Promise<{text: string, mocked: boolean}>}
  */
 export async function sendMessage(message, conversationHistory = [], options = {}) {
+  // 1. Validate before anything else — a bad message never leaves here.
+  const { text: clean, truncated } = normalizeInput(message, MAX_MESSAGE_CHARS)
+  if (!clean) throw new AIError('input', 'Message is empty.', 'Nothing to send.')
+  if (truncated) {
+    throw new AIError(
+      'input',
+      'Message is too long.',
+      `Limit is ${MAX_MESSAGE_CHARS.toLocaleString()} characters. Trim it and try again.`,
+    )
+  }
+
+  // 2. Spend rate-limit budget. Mock replies are exempt: they cost
+  //    nothing and throttling demo mode would just look broken.
+  if (isConfigured()) {
+    const verdict = consumeRateLimit()
+    if (!verdict.ok) {
+      throw new AIError('rate-limit', 'Rate limit reached.', verdict.message)
+    }
+  }
+
+  message = clean
+
   if (!isConfigured()) {
     // Demo / fallback mode — the UI stays fully usable without a key.
     const text = await mockReply(message, conversationHistory, options.signal)
@@ -246,6 +286,8 @@ export async function testConnection() {
   const issue = configurationIssue()
   if (issue) {
     const detail = {
+      // Direct mode only — in proxy mode configurationIssue() returns null
+      // and a missing server key surfaces as a 503 from /api/chat instead.
       'no-config': 'Neither VITE_AI_API_KEY nor VITE_AI_API_URL is set in your .env file.',
       'no-url': 'VITE_AI_API_URL is missing from your .env file.',
       'no-key': 'VITE_AI_API_KEY is missing from your .env file.',

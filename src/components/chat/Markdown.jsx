@@ -3,6 +3,24 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Check, Copy } from 'lucide-react'
 
+/**
+ * Allow only schemes that cannot execute script. Relative links and
+ * in-page anchors are fine; everything else must opt in explicitly.
+ */
+function isSafeHref(href) {
+  if (typeof href !== 'string') return false
+  const value = href.trim()
+  if (!value) return false
+  // Strip characters browsers ignore when parsing a scheme, so
+  // "java\tscript:" and "  javascript:" cannot slip past the check.
+  const probe = value.replace(new RegExp('[\\u0000-\\u0020]', 'g'), '').toLowerCase()
+  if (/^(?:javascript|data|vbscript|file|blob):/.test(probe)) return false
+  if (/^[a-z][a-z0-9+.-]*:/.test(probe)) {
+    return /^(?:https?|mailto|tel):/.test(probe)
+  }
+  return true // relative path, #anchor, or protocol-relative //host
+}
+
 function CodeBlock({ language, code }) {
   const [copied, setCopied] = useState(false)
 
@@ -60,8 +78,16 @@ const components = {
     return <>{children}</>
   },
   a({ children, href, ...props }) {
+    // Model output is untrusted input. react-markdown escapes raw HTML,
+    // but a link target is still attacker-controlled: `javascript:` and
+    // `data:` URLs execute on click, so anything outside a known-safe
+    // scheme is rendered as inert text.
+    const safe = isSafeHref(href)
+    if (!safe) {
+      return <span className="underline decoration-dotted">{children}</span>
+    }
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" {...props}>
+      <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" {...props}>
         {children}
       </a>
     )
