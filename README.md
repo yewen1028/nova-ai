@@ -1,6 +1,7 @@
 # NOVA AI
 
-A premium, dark-first AI chatbot interface built with React + Vite + Tailwind CSS v4.
+A monochrome AI chatbot interface built with React + Vite + Tailwind CSS v4, fronted
+by **bloub** — an animated SVG mascot that reacts to every action in the app.
 
 Text chat, speech-to-text input, spoken replies, a full-screen voice mode, a
 built-in API connection tester, and a demo mode that keeps the whole UI usable
@@ -197,12 +198,38 @@ Markdown stripped before speaking. Optional auto-play.
 **Voice Mode** — full-screen assistant: listen → transcribe → send → speak the
 reply → listen again, with mute and end controls.
 
-**Settings** — theme (dark / light / system), Enter-to-send, timestamps,
-animations, voice toggles, API status + connection test, clear all data.
+**History** — there is no sidebar. Conversations live in a searchable sheet
+(`Ctrl`/`⌘` + `J`), so the chat keeps the full width of the reading measure.
 
-**Design** — animated gradient blobs, grid, floating motes and pointer parallax,
-glassmorphic panels, and the NOVA orb. All motion respects
+**Settings** — theme (light / dark / system), Enter-to-send, timestamps,
+animations, voice toggles, API status + connection test, clear all data. The
+mascot's mood vocabulary is pokeable from the same panel.
+
+**Design** — exactly two colours: paper and ink. Every other value is a
+`color-mix` of the two, so inverting the theme is one swap and no hue can drift
+in. Emphasis comes from weight, scale and inversion; warnings come from a
+diagonal hatch and a mono label rather than red. All motion respects
 `prefers-reduced-motion` and the in-app animations toggle.
+
+### The mascot
+
+`src/components/bloub/` is a small, library-free animation runtime, inspired by
+[bloub](https://bloub.vercel.app/):
+
+- `shapes.js` — silhouettes as 48 polar samples, so any two cross-fade by
+  lerping the arrays (circle, squircle, egg, hexagon, triangle, pebble, droplet).
+- `poses.js` — 15 states. Six resting (`idle`, `attentive`, `thinking`,
+  `listening`, `speaking`, `sleep`) and nine one-shot reactions (`happy`, `sad`,
+  `wink`, `blink`, `wide`, `nod`, `alert`, `greet`, `burst`).
+- `engine.js` — one shared `requestAnimationFrame` clock and one shared pointer
+  listener for every mounted mascot, pose interpolation, and the Catmull-Rom
+  path builder.
+- `BloubContext.jsx` — `setBase` describes what the app is doing; `react` fires
+  a one-shot on top of it. Any control anywhere can make the mascot respond
+  without owning its state. It also nods off after 45s idle.
+
+Frames are written straight to the SVG nodes, so `state` is the only prop that
+causes a React render.
 
 ### Keyboard
 
@@ -211,6 +238,7 @@ glassmorphic panels, and the NOVA orb. All motion respects
 | `Enter` | Send (configurable) |
 | `Shift` + `Enter` | New line |
 | `Ctrl` / `⌘` + `K` | New chat |
+| `Ctrl` / `⌘` + `J` | Toggle history |
 | `Ctrl` / `⌘` + `/` | Toggle settings |
 | `Esc` | Close modal / voice mode |
 
@@ -227,14 +255,17 @@ Voice **input** needs Chrome, Edge or Safari — Firefox has no
 ```
 src/
 ├── components/
-│   ├── layout/     ChatLayout, Sidebar, TopBar, Background
+│   ├── bloub/      Bloub (rig + static mark), BloubContext, engine,
+│   │               poses, shapes
+│   ├── layout/     AppShell, Measure, HeaderBar
 │   ├── chat/       WelcomeScreen, MessageList, MessageBubble, ChatInput,
-│   │               TypingIndicator, SuggestionCard, Markdown
+│   │               HistorySheet, ModelSelector, TypingIndicator,
+│   │               SuggestionCard, Markdown
 │   ├── voice/      VoiceMode, VoiceButton, VoiceVisualizer
 │   ├── settings/   SettingsModal
-│   └── ui/         Orb, Modal, Controls, ErrorBoundary
+│   └── ui/         Modal, Controls, ErrorBoundary
 ├── hooks/          useChat, useSettings, useSpeechRecognition,
-│                   useSpeechSynthesis, useParallax
+│                   useSpeechSynthesis
 ├── services/       aiService (real API), mockService (demo mode)
 ├── config/         api.js — all env reading and provider detection
 ├── lib/            utils.js, clientLimiter.js (UX-only rate limit)

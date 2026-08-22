@@ -4,7 +4,7 @@ import { storage } from '../lib/utils.js'
 const KEY = 'nova.settings'
 
 export const DEFAULT_SETTINGS = {
-  theme: 'dark', // 'dark' | 'light' | 'system'
+  theme: 'light', // 'light' | 'dark' | 'system'
   enterToSend: true,
   showTimestamps: true,
   animations: true,
@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS = {
 
 function resolveTheme(theme) {
   if (theme !== 'system') return theme
-  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 export function useSettings() {
@@ -35,9 +35,9 @@ export function useSettings() {
   // Follow the OS when the theme is set to "system".
   useEffect(() => {
     if (settings.theme !== 'system' || !window.matchMedia) return
-    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = () => {
-      document.documentElement.dataset.theme = mq.matches ? 'light' : 'dark'
+      document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'
     }
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)

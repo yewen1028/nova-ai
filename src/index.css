@@ -1,87 +1,63 @@
 @import 'tailwindcss';
 
 /* ------------------------------------------------------------------ *
- * NOVA AI — design tokens
- * Dark-first. Every colour is a runtime CSS variable so the theme can
- * be swapped instantly without re-rendering the React tree.
+ * NOVA — monochrome design tokens
+ *
+ * The palette is exactly two colours: paper and ink. Everything else is a
+ * measured mix of the two, so inverting the theme is a single swap and no
+ * hue can drift in. Emphasis comes from weight, scale and inversion —
+ * never from colour.
  * ------------------------------------------------------------------ */
 
 :root,
-[data-theme='dark'] {
-  --bg: #07070c;
-  --bg-deep: #040408;
-  --surface: rgba(255, 255, 255, 0.035);
-  --surface-strong: rgba(255, 255, 255, 0.06);
-  --surface-solid: #0d0d16;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.14);
-  --fg: #ecedf6;
-  --fg-muted: #9797b3;
-  --fg-subtle: #6c6c85;
-  --accent: #7c5cff;
-  --accent-2: #22d3ee;
-  --accent-soft: rgba(124, 92, 255, 0.16);
-  --danger: #ff6b81;
-  --success: #34d9a4;
-  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
-  --shadow-sm: 0 2px 10px -2px rgba(0, 0, 0, 0.5);
-  --glow: 0 0 60px -12px rgba(124, 92, 255, 0.55);
-  --blob-1: rgba(124, 92, 255, 0.38);
-  --blob-2: rgba(34, 211, 238, 0.22);
-  --blob-3: rgba(236, 72, 153, 0.18);
-  --grid-line: rgba(255, 255, 255, 0.045);
-  color-scheme: dark;
-}
-
 [data-theme='light'] {
-  --bg: #f4f4f9;
-  --bg-deep: #ececf4;
-  --surface: rgba(255, 255, 255, 0.72);
-  --surface-strong: rgba(255, 255, 255, 0.92);
-  --surface-solid: #ffffff;
-  --line: rgba(16, 16, 32, 0.09);
-  --line-strong: rgba(16, 16, 32, 0.16);
-  --fg: #14141f;
-  --fg-muted: #5c5c74;
-  --fg-subtle: #8686a0;
-  --accent: #6440ff;
-  --accent-2: #0891b2;
-  --accent-soft: rgba(100, 64, 255, 0.12);
-  --danger: #dc2743;
-  --success: #0f9d70;
-  --shadow-lg: 0 24px 60px -24px rgba(28, 28, 60, 0.28);
-  --shadow-sm: 0 2px 10px -3px rgba(28, 28, 60, 0.18);
-  --glow: 0 0 60px -14px rgba(100, 64, 255, 0.35);
-  --blob-1: rgba(124, 92, 255, 0.28);
-  --blob-2: rgba(34, 211, 238, 0.22);
-  --blob-3: rgba(236, 72, 153, 0.14);
-  --grid-line: rgba(16, 16, 40, 0.05);
+  --paper: #ffffff;
+  --ink: #0a0a0a;
   color-scheme: light;
 }
 
+[data-theme='dark'] {
+  --paper: #0a0a0a;
+  --ink: #fafafa;
+  color-scheme: dark;
+}
+
+:root {
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --fg-muted: color-mix(in srgb, var(--ink) 58%, var(--paper));
+  --fg-subtle: color-mix(in srgb, var(--ink) 38%, var(--paper));
+  --line: color-mix(in srgb, var(--ink) 13%, var(--paper));
+  --line-strong: color-mix(in srgb, var(--ink) 28%, var(--paper));
+  --surface: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --surface-strong: color-mix(in srgb, var(--ink) 8%, var(--paper));
+
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
+  --shadow-lg: 0 18px 48px -28px color-mix(in srgb, var(--ink) 45%, transparent);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
   --color-bg: var(--bg);
-  --color-bg-deep: var(--bg-deep);
-  --color-surface: var(--surface);
-  --color-surface-strong: var(--surface-strong);
-  --color-surface-solid: var(--surface-solid);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-fg-subtle: var(--fg-subtle);
-  --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
-  --color-accent-soft: var(--accent-soft);
-  --color-danger: var(--danger);
-  --color-success: var(--success);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
+  --radius-sm: 0.25rem;
+  --radius: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
   --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
 }
 
 * {
@@ -99,7 +75,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01', 'calt';
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden;
@@ -107,111 +83,81 @@ body {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--fg);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 
-/* --- scrollbars ---------------------------------------------------- */
+/* --- typography ----------------------------------------------------- */
+
+/* Meta text: section labels, timestamps, status. Small mono caps do the job
+   a coloured badge would otherwise be reached for. */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@utility display {
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* --- surfaces ------------------------------------------------------- */
+
+/* Inverted block: the single "accent" this design has. */
+@utility invert-block {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Diagonal hatch — carries "warning" without introducing a colour. */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ink) 11%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+}
+
+/* --- scrollbars ----------------------------------------------------- */
 .scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
 .scroll-thin::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
   background: var(--line-strong);
   border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 .scroll-thin::-webkit-scrollbar-thumb:hover {
   background: var(--fg-subtle);
+  background-clip: content-box;
 }
 .scroll-thin::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* --- surfaces ------------------------------------------------------ */
-/* Surfaces intentionally set no border — pair them with the Tailwind
-   border utilities you actually want (`border border-line`, `border-b`, …)
-   so partial borders are never clobbered by a shorthand. */
-@utility glass {
-  background: var(--surface);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-}
-
-@utility glass-strong {
-  background: var(--surface-strong);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-}
-
-@utility text-gradient {
-  background: linear-gradient(100deg, var(--fg) 12%, var(--accent) 55%, var(--accent-2) 92%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-@utility ring-glow {
-  box-shadow: var(--glow);
-}
-
-/* --- animations ---------------------------------------------------- */
-@keyframes nova-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  33% {
-    transform: translate3d(4%, -6%, 0) scale(1.08);
-  }
-  66% {
-    transform: translate3d(-5%, 4%, 0) scale(0.95);
-  }
-}
-
-@keyframes nova-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(-3%, 5%, 0);
-  }
-}
-
-@keyframes nova-spin-slow {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes nova-pulse-ring {
-  0% {
-    transform: scale(0.85);
-    opacity: 0.55;
-  }
-  70% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-  }
-}
+/* --- animation ------------------------------------------------------ */
 
 @keyframes nova-rise {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -231,7 +177,7 @@ body {
 @keyframes nova-pop {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.97);
+    transform: translate3d(0, 8px, 0) scale(0.985);
   }
   to {
     opacity: 1;
@@ -241,71 +187,78 @@ body {
 
 @keyframes nova-dot {
   0%,
-  60%,
+  70%,
   100% {
-    transform: translateY(0);
-    opacity: 0.4;
+    transform: scale(0.55);
+    opacity: 0.3;
   }
-  30% {
-    transform: translateY(-5px);
+  35% {
+    transform: scale(1);
     opacity: 1;
-  }
-}
-
-@keyframes nova-shimmer {
-  to {
-    background-position: 200% center;
   }
 }
 
 @keyframes nova-bar {
   0%,
   100% {
-    transform: scaleY(0.25);
+    transform: scaleY(0.2);
   }
   50% {
     transform: scaleY(1);
   }
 }
 
-.animate-float {
-  animation: nova-float 26s ease-in-out infinite;
-}
-.animate-drift {
-  animation: nova-drift 34s ease-in-out infinite;
-}
-.animate-spin-slow {
-  animation: nova-spin-slow 22s linear infinite;
-}
-.animate-rise {
-  animation: nova-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.animate-fade {
-  animation: nova-fade 0.4s ease both;
-}
-.animate-pop {
-  animation: nova-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.animate-pulse-ring {
-  animation: nova-pulse-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+@keyframes nova-sweep {
+  to {
+    background-position: -200% center;
+  }
 }
 
-.shimmer {
+/* The static mark's only motion: a blink on the same cadence as the rig. */
+@keyframes bloub-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.06);
+  }
+}
+
+.animate-rise {
+  animation: nova-rise 0.42s var(--ease-out) both;
+}
+.animate-fade {
+  animation: nova-fade 0.3s ease both;
+}
+.animate-pop {
+  animation: nova-pop 0.26s var(--ease-out) both;
+}
+
+.bloub-blink {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: bloub-blink 6s ease-in-out infinite;
+}
+
+/* Text that reads as "in progress" without a spinner. */
+.sweep {
   background: linear-gradient(
     90deg,
     var(--fg-subtle) 0%,
-    var(--fg) 45%,
-    var(--fg-subtle) 70%
+    var(--fg-subtle) 35%,
+    var(--fg) 50%,
+    var(--fg-subtle) 65%,
+    var(--fg-subtle) 100%
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: nova-shimmer 2.4s linear infinite;
+  animation: nova-sweep 2.2s linear infinite;
 }
 
-/* Animations are opt-out globally (settings toggle) and always off when
-   the OS asks for reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -324,65 +277,61 @@ body {
   transition: none !important;
 }
 
-/* --- markdown ------------------------------------------------------ */
+/* --- markdown -------------------------------------------------------- */
 .prose-nova {
   font-size: 0.9375rem;
-  line-height: 1.7;
+  line-height: 1.72;
   color: var(--fg);
   word-break: break-word;
 }
-/* Uniform vertical rhythm. Everything is flush by default and spacing is
-   added only between siblings, so the first child never pushes the bubble
-   out of alignment. Selectors are kept at equal specificity so the later
-   rule reliably wins. */
 .prose-nova > * {
   margin: 0;
 }
 .prose-nova > * + * {
-  margin-top: 0.85em;
+  margin-top: 0.9em;
 }
 .prose-nova > * + :is(h1, h2, h3, h4) {
-  margin-top: 1.5em;
+  margin-top: 1.6em;
 }
 .prose-nova :is(h1, h2, h3, h4) {
   font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
 }
 .prose-nova h1 {
-  font-size: 1.35rem;
+  font-size: 1.3rem;
 }
 .prose-nova h2 {
-  font-size: 1.18rem;
+  font-size: 1.12rem;
 }
 .prose-nova h3 {
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 .prose-nova h4 {
-  font-size: 0.97rem;
+  font-size: 0.9375rem;
 }
 .prose-nova strong {
-  font-weight: 600;
-  color: var(--fg);
+  font-weight: 650;
 }
 .prose-nova em {
   font-style: italic;
 }
 .prose-nova a {
-  color: var(--accent-2);
+  color: var(--fg);
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-strong);
 }
 .prose-nova a:hover {
-  color: var(--accent);
+  text-decoration-color: var(--fg);
 }
 .prose-nova ul,
 .prose-nova ol {
-  padding-left: 1.3em;
+  padding-left: 1.35em;
   display: flex;
   flex-direction: column;
-  gap: 0.35em;
+  gap: 0.4em;
 }
 .prose-nova ul {
   list-style: disc;
@@ -394,10 +343,9 @@ body {
   color: var(--fg-subtle);
 }
 .prose-nova blockquote {
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--ink);
   padding-left: 1em;
   color: var(--fg-muted);
-  font-style: italic;
 }
 .prose-nova hr {
   border: 0;
@@ -405,18 +353,16 @@ body {
 }
 .prose-nova code {
   font-family: var(--font-mono);
-  font-size: 0.85em;
-  background: var(--accent-soft);
-  color: var(--fg);
+  font-size: 0.84em;
+  background: var(--surface-strong);
   padding: 0.15em 0.4em;
-  border-radius: 5px;
-  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 .prose-nova pre code {
   all: unset;
   font-family: var(--font-mono);
-  font-size: 0.82rem;
-  line-height: 1.6;
+  font-size: 0.8125rem;
+  line-height: 1.65;
   display: block;
   white-space: pre;
 }
@@ -434,6 +380,6 @@ body {
   text-align: left;
 }
 .prose-nova th {
-  background: var(--surface-strong);
   font-weight: 600;
+  background: var(--surface);
 }

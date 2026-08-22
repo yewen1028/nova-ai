@@ -1,45 +1,59 @@
 import { cn } from '../../lib/utils.js'
+import { useBloub } from '../bloub/BloubContext.jsx'
 
-/** Square icon button used across the top bar, composer and message rows. */
+/**
+ * Every control in the app takes an optional `reaction`: the mascot's
+ * response to that action. Wiring it here rather than at each call site is
+ * what keeps the bloub reacting to *everything* without scattering handlers.
+ */
+function useReactive(reaction, onClick) {
+  const { react } = useBloub()
+  return (event) => {
+    if (reaction) react(reaction)
+    onClick?.(event)
+  }
+}
+
+/** Square icon button — the app's default affordance. */
 export function IconButton({
   icon: Icon,
   label,
   onClick,
+  reaction = 'blink',
   active = false,
   disabled = false,
-  size = 18,
-  tone = 'default', // 'default' | 'danger' | 'accent'
+  size = 17,
   className,
   ...rest
 }) {
-  const tones = {
-    default: 'text-fg-muted hover:text-fg hover:bg-surface-strong',
-    accent: 'text-accent hover:bg-accent-soft',
-    danger: 'text-fg-muted hover:text-danger hover:bg-danger/10',
-  }
+  const handle = useReactive(reaction, onClick)
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={handle}
       disabled={disabled}
       title={label}
       aria-label={label}
       aria-pressed={active || undefined}
       className={cn(
-        'inline-grid place-items-center rounded-xl p-2 transition-all duration-200',
-        'disabled:opacity-40 disabled:pointer-events-none active:scale-95',
-        active ? 'text-accent bg-accent-soft' : tones[tone],
+        'inline-grid place-items-center h-9 w-9 rounded-md',
+        'transition-[background-color,color,transform] duration-150 active:scale-[0.94]',
+        'disabled:opacity-35 disabled:pointer-events-none',
+        active
+          ? 'invert-block'
+          : 'text-fg-muted hover:text-fg hover:bg-surface-strong',
         className,
       )}
       {...rest}
     >
-      <Icon size={size} strokeWidth={1.9} />
+      <Icon size={size} strokeWidth={1.75} />
     </button>
   )
 }
 
-/** Pill switch for settings rows. */
-export function Toggle({ checked, onChange, label, id }) {
+/** Pill switch. The knob inverts rather than colouring in. */
+export function Toggle({ checked, onChange, label, id, reaction = 'blink' }) {
+  const { react } = useBloub()
   return (
     <button
       type="button"
@@ -47,29 +61,27 @@ export function Toggle({ checked, onChange, label, id }) {
       id={id}
       aria-checked={checked}
       aria-label={label}
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        react(checked ? 'blink' : reaction)
+        onChange(!checked)
+      }}
       className={cn(
-        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 border',
-        checked ? 'border-transparent' : 'border-line bg-surface-strong',
+        'relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-200',
+        checked ? 'invert-block border-ink' : 'bg-surface-strong border-line',
       )}
-      style={
-        checked
-          ? { background: 'linear-gradient(120deg, var(--accent), var(--accent-2))' }
-          : undefined
-      }
     >
       <span
         className={cn(
-          'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm',
-          'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-          checked ? 'translate-x-5' : 'translate-x-0',
+          'absolute top-[3px] left-[3px] h-[17px] w-[17px] rounded-full',
+          'transition-transform duration-200 ease-[var(--ease-out)]',
+          checked ? 'translate-x-5 bg-paper' : 'translate-x-0 bg-fg-subtle',
         )}
       />
     </button>
   )
 }
 
-/** Settings row: label + description on the left, control on the right. */
+/** Settings row: label and hint on the left, control on the right. */
 export function SettingRow({ title, hint, children, htmlFor }) {
   return (
     <div className="flex items-center justify-between gap-6 py-3.5">
@@ -84,13 +96,14 @@ export function SettingRow({ title, hint, children, htmlFor }) {
   )
 }
 
-/** Segmented control (Dark / Light / System). */
+/** Segmented control. The selected segment inverts. */
 export function Segmented({ value, onChange, options, label }) {
+  const { react } = useBloub()
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex rounded-xl bg-surface-strong border border-line p-0.5"
+      className="inline-flex rounded-md border border-line p-0.5"
     >
       {options.map((opt) => {
         const selected = value === opt.value
@@ -100,15 +113,17 @@ export function Segmented({ value, onChange, options, label }) {
             type="button"
             role="radio"
             aria-checked={selected}
-            onClick={() => onChange(opt.value)}
+            onClick={() => {
+              react('blink')
+              onChange(opt.value)
+            }}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-medium transition-all',
-              selected
-                ? 'bg-accent text-white shadow-[0_2px_12px_-2px_var(--accent)]'
-                : 'text-fg-muted hover:text-fg',
+              'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[5px] text-xs font-medium',
+              'transition-colors duration-150',
+              selected ? 'invert-block' : 'text-fg-muted hover:text-fg',
             )}
           >
-            {opt.icon && <opt.icon size={13} strokeWidth={2} />}
+            {opt.icon && <opt.icon size={13} strokeWidth={1.9} />}
             {opt.label}
           </button>
         )
@@ -117,19 +132,20 @@ export function Segmented({ value, onChange, options, label }) {
   )
 }
 
-/** Primary gradient button. */
-export function PrimaryButton({ children, className, ...rest }) {
+/** Solid inverted button — used once per view, at most. */
+export function PrimaryButton({ children, className, onClick, reaction = 'nod', ...rest }) {
+  const handle = useReactive(reaction, onClick)
   return (
     <button
       type="button"
+      onClick={handle}
       className={cn(
-        'relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5',
-        'text-sm font-semibold text-white transition-all duration-200',
-        'shadow-[0_6px_24px_-8px_var(--accent)] hover:shadow-[0_10px_30px_-8px_var(--accent)]',
-        'hover:-translate-y-px active:translate-y-0 disabled:opacity-50 disabled:pointer-events-none',
+        'inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5',
+        'invert-block text-sm font-medium',
+        'transition-[opacity,transform] duration-150 hover:opacity-85 active:scale-[0.985]',
+        'disabled:opacity-40 disabled:pointer-events-none',
         className,
       )}
-      style={{ background: 'linear-gradient(120deg, var(--accent), var(--accent-2))' }}
       {...rest}
     >
       {children}
@@ -137,16 +153,18 @@ export function PrimaryButton({ children, className, ...rest }) {
   )
 }
 
-/** Neutral, glassy secondary button. */
-export function GhostButton({ children, className, ...rest }) {
+/** Outlined button. */
+export function GhostButton({ children, className, onClick, reaction = 'blink', ...rest }) {
+  const handle = useReactive(reaction, onClick)
   return (
     <button
       type="button"
+      onClick={handle}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5',
-        'text-sm font-medium text-fg-muted hover:text-fg',
-        'bg-surface-strong border border-line hover:border-line-strong',
-        'transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none',
+        'inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5',
+        'border border-line text-sm font-medium text-fg-muted',
+        'transition-colors duration-150 hover:text-fg hover:border-line-strong hover:bg-surface',
+        'disabled:opacity-40 disabled:pointer-events-none',
         className,
       )}
       {...rest}

@@ -7,11 +7,12 @@
 ;(function () {
   try {
     var s = JSON.parse(localStorage.getItem('nova.settings') || '{}')
-    var t = s.theme || 'dark'
+    var t = s.theme || 'light'
     if (t === 'system') {
-      t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+      t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     }
     document.documentElement.dataset.theme = t
+    if (s.animations === false) document.documentElement.dataset.motion = 'off'
   } catch (e) {
     /* corrupt or unavailable storage — the markup default stands */
   }

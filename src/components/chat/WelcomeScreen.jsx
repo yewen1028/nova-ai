@@ -1,55 +1,55 @@
-import { BookOpen, Code2, Lightbulb, PenLine } from 'lucide-react'
-import { Orb } from '../ui/Orb.jsx'
+import { Bloub } from '../bloub/Bloub.jsx'
+import { useBloub } from '../bloub/BloubContext.jsx'
 import { SuggestionCard } from './SuggestionCard.jsx'
 
 const SUGGESTIONS = [
-  {
-    icon: BookOpen,
-    label: 'Explain something',
-    prompt: 'Explain how neural networks work',
-  },
-  {
-    icon: PenLine,
-    label: 'Write something',
-    prompt: 'Help me write a project proposal',
-  },
-  { icon: Code2, label: 'Code', prompt: 'Build a React login page' },
-  {
-    icon: Lightbulb,
-    label: 'Brainstorm',
-    prompt: 'Give me ideas for an AI project',
-  },
+  { label: 'Explain', prompt: 'Explain how neural networks actually learn' },
+  { label: 'Write', prompt: 'Draft a one-page project proposal' },
+  { label: 'Build', prompt: 'Build a React login page with validation' },
+  { label: 'Brainstorm', prompt: 'Give me ten ideas for a weekend AI project' },
 ]
 
+/** Empty state. The mascot is the hero and the only thing with any weight. */
 export function WelcomeScreen({ onSuggestion, demoMode }) {
-  return (
-    <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 sm:py-16 flex flex-col items-center text-center">
-      <Orb size={104} state="idle" parallax={16} className="mb-7 sm:mb-9" />
+  const { state, react } = useBloub()
 
-      <h2 className="text-[26px] sm:text-4xl font-semibold tracking-[-0.03em] leading-tight animate-rise">
-        <span className="text-gradient">How can I help you today?</span>
+  return (
+    <div className="flex w-full flex-col items-center py-10 text-center sm:py-14">
+      <button
+        type="button"
+        onClick={() => react('burst')}
+        onPointerEnter={() => react('wide')}
+        aria-label="Say hello to Nova"
+        className="rounded-full p-2 transition-transform duration-200 active:scale-95"
+      >
+        <Bloub state={state} size={168} className="text-ink" />
+      </button>
+
+      <h2 className="display mt-7 text-[30px] sm:text-[40px] animate-rise">
+        What should we look at?
       </h2>
       <p
-        className="mt-3 max-w-md text-sm sm:text-[15px] text-fg-muted leading-relaxed animate-rise"
-        style={{ animationDelay: '80ms' }}
+        className="mt-3 max-w-sm text-[14px] leading-relaxed text-fg-muted animate-rise"
+        style={{ animationDelay: '70ms' }}
       >
-        Ask anything, explore ideas, or talk naturally with AI.
+        Type below, or press the waveform in the header to talk instead.
       </p>
 
       {demoMode && (
         <p
-          className="mt-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface-strong px-3.5 py-1.5 text-[11px] text-fg-subtle animate-rise"
-          style={{ animationDelay: '120ms' }}
+          className="label mt-5 inline-flex items-center gap-2 rounded border border-line px-2.5 py-1.5 text-fg-subtle animate-rise"
+          style={{ animationDelay: '100ms' }}
         >
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--fg-subtle)' }} />
-          Demo mode — responses are mocked until an API key is configured
+          Demo mode — replies are mocked until an API key is set
         </p>
       )}
 
-      <div className="mt-9 sm:mt-11 grid w-full gap-3 sm:grid-cols-2">
+      <div className="mt-10 w-full text-left sm:mt-12">
+        <p className="label mb-1 text-fg-subtle">Starters</p>
         {SUGGESTIONS.map((s, i) => (
           <SuggestionCard key={s.label} {...s} index={i} onClick={onSuggestion} />
         ))}
+        <div className="border-t border-line" />
       </div>
     </div>
   )

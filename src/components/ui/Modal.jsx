@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { cn } from '../../lib/utils.js'
 
 /**
- * Accessible modal: portal, Escape to close, backdrop click, focus trap,
+ * Accessible dialog: portal, Escape to close, backdrop click, focus trap,
  * and focus restored to the trigger on close.
  */
 export function Modal({ open, onClose, title, description, children, className, size = 'md' }) {
@@ -52,15 +52,16 @@ export function Modal({ open, onClose, title, description, children, className, 
 
   if (!open) return null
 
-  const width = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', full: 'max-w-none' }[size]
+  const width = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' }[size]
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6">
       <button
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="absolute inset-0 bg-black/55 backdrop-blur-md animate-fade cursor-default"
+        className="absolute inset-0 cursor-default animate-fade"
+        style={{ background: 'color-mix(in srgb, var(--ink) 32%, transparent)' }}
       />
       <div
         ref={panelRef}
@@ -69,31 +70,32 @@ export function Modal({ open, onClose, title, description, children, className, 
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'relative w-full glass-strong border border-line rounded-t-3xl sm:rounded-3xl shadow-[var(--shadow-lg)]',
-          'animate-pop max-h-[92vh] flex flex-col outline-none',
+          'relative w-full bg-paper border border-line-strong',
+          'rounded-t-xl sm:rounded-xl shadow-[var(--shadow-lg)]',
+          'animate-pop max-h-[92dvh] flex flex-col outline-none',
           width,
           className,
         )}
       >
         {title && (
-          <header className="flex items-start gap-4 px-6 pt-6 pb-4 border-b border-line">
+          <header className="flex items-start gap-4 px-5 sm:px-6 pt-5 pb-4 border-b border-line">
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+              <h2 className="text-base font-semibold tracking-[-0.02em]">{title}</h2>
               {description && (
-                <p className="mt-1 text-sm text-fg-muted leading-relaxed">{description}</p>
+                <p className="mt-1 text-[13px] text-fg-muted leading-relaxed">{description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="p-2 -mt-1 -mr-1 rounded-xl text-fg-muted hover:text-fg hover:bg-surface-strong transition"
+              className="-mt-1 -mr-1 grid place-items-center h-8 w-8 rounded-md text-fg-subtle hover:text-fg hover:bg-surface-strong transition-colors"
             >
-              <X size={18} />
+              <X size={17} strokeWidth={1.75} />
             </button>
           </header>
         )}
-        <div className="overflow-y-auto scroll-thin px-6 py-5">{children}</div>
+        <div className="overflow-y-auto scroll-thin px-5 sm:px-6 py-5">{children}</div>
       </div>
     </div>,
     document.body,

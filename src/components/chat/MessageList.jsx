@@ -3,6 +3,8 @@ import { ArrowDown } from 'lucide-react'
 import { MessageBubble } from './MessageBubble.jsx'
 import { TypingIndicator } from './TypingIndicator.jsx'
 import { WelcomeScreen } from './WelcomeScreen.jsx'
+import { Measure } from '../layout/AppShell.jsx'
+import { useBloub } from '../bloub/BloubContext.jsx'
 import { cn } from '../../lib/utils.js'
 
 export function MessageList({
@@ -20,14 +22,14 @@ export function MessageList({
   const scrollRef = useRef(null)
   const bottomRef = useRef(null)
   const [pinned, setPinned] = useState(true)
+  const { react } = useBloub()
 
   // Track whether the user is reading history — if so, don't yank them down.
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return undefined
     const onScroll = () => {
-      const distance = el.scrollHeight - el.scrollTop - el.clientHeight
-      setPinned(distance < 120)
+      setPinned(el.scrollHeight - el.scrollTop - el.clientHeight < 120)
     }
     el.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
@@ -42,26 +44,25 @@ export function MessageList({
     })
   }, [messages, isLoading, pinned])
 
-  const scrollToBottom = () =>
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-
   const isEmpty = messages.length === 0
 
   return (
-    <div className="relative flex-1 min-h-0">
+    <div className="relative min-h-0 flex-1">
       <div
         ref={scrollRef}
-        className="h-full overflow-y-auto scroll-thin overscroll-contain"
+        className="h-full overflow-y-auto overscroll-contain scroll-thin"
         role="log"
         aria-live="polite"
         aria-label="Conversation"
       >
         {isEmpty ? (
-          <div className="min-h-full flex items-center justify-center">
-            <WelcomeScreen onSuggestion={onSuggestion} demoMode={demoMode} />
+          <div className="flex min-h-full items-center justify-center">
+            <Measure>
+              <WelcomeScreen onSuggestion={onSuggestion} demoMode={demoMode} />
+            </Measure>
           </div>
         ) : (
-          <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6 sm:gap-7">
+          <Measure className="flex flex-col gap-7 py-7 sm:py-9">
             {messages.map((m, i) => (
               <MessageBubble
                 key={m.id}
@@ -77,26 +78,28 @@ export function MessageList({
               />
             ))}
             {isLoading && <TypingIndicator />}
-          </div>
+          </Measure>
         )}
         <div ref={bottomRef} className="h-px" />
       </div>
 
       <button
         type="button"
-        onClick={scrollToBottom}
+        onClick={() => {
+          react('nod')
+          bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+        }}
         aria-label="Scroll to latest message"
         className={cn(
-          'absolute bottom-4 left-1/2 -translate-x-1/2 z-10',
-          'grid place-items-center h-9 w-9 rounded-full glass-strong border border-line',
-          'text-fg-muted hover:text-fg shadow-[var(--shadow-sm)]',
-          'transition-all duration-300',
+          'absolute bottom-4 left-1/2 z-10 -translate-x-1/2',
+          'grid h-8 w-8 place-items-center rounded-full border border-line-strong bg-paper',
+          'text-fg-muted shadow-[var(--shadow-sm)] transition-all duration-200 hover:text-fg',
           pinned || isEmpty
-            ? 'opacity-0 translate-y-2 pointer-events-none'
-            : 'opacity-100 translate-y-0',
+            ? 'pointer-events-none translate-y-2 opacity-0'
+            : 'translate-y-0 opacity-100',
         )}
       >
-        <ArrowDown size={16} />
+        <ArrowDown size={15} strokeWidth={1.9} />
       </button>
     </div>
   )

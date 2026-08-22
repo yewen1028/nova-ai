@@ -1,12 +1,13 @@
 import { Mic, MicOff } from 'lucide-react'
+import { useBloub } from '../bloub/BloubContext.jsx'
 import { cn } from '../../lib/utils.js'
 
 /**
- * Microphone toggle for the composer.
- * Idle → outlined mic. Listening → glowing, pulsing mic.
- * Unsupported → disabled with an explanatory tooltip (never silently dead).
+ * Microphone toggle for the composer. Unsupported browsers get a disabled
+ * button with an explanation rather than a control that silently does nothing.
  */
 export function VoiceButton({ listening, supported, disabled, onClick, className }) {
+  const { react } = useBloub()
   const label = !supported
     ? 'Voice input is not supported in this browser'
     : listening
@@ -16,36 +17,26 @@ export function VoiceButton({ listening, supported, disabled, onClick, className
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        react(listening ? 'blink' : 'wide')
+        onClick()
+      }}
       disabled={!supported || disabled}
       title={label}
       aria-label={label}
       aria-pressed={listening}
       className={cn(
-        'relative grid place-items-center h-10 w-10 rounded-xl shrink-0',
-        'transition-all duration-200 active:scale-95',
-        'disabled:opacity-35 disabled:cursor-not-allowed',
-        listening
-          ? 'text-white'
-          : 'text-fg-muted hover:text-fg hover:bg-surface-strong',
+        'grid h-9 w-9 shrink-0 place-items-center rounded-md',
+        'transition-all duration-150 active:scale-[0.94]',
+        'disabled:opacity-35 disabled:pointer-events-none',
+        listening ? 'invert-block' : 'text-fg-subtle hover:bg-surface-strong hover:text-fg',
         className,
       )}
-      style={
-        listening
-          ? {
-              background: 'linear-gradient(135deg, var(--accent), var(--accent-2))',
-              boxShadow: '0 0 26px -4px var(--accent)',
-            }
-          : undefined
-      }
     >
-      {listening && (
-        <span className="absolute inset-0 rounded-xl border border-accent/60 animate-pulse-ring" />
-      )}
       {supported ? (
-        <Mic size={18} strokeWidth={1.9} className="relative" />
+        <Mic size={17} strokeWidth={1.75} />
       ) : (
-        <MicOff size={18} strokeWidth={1.9} />
+        <MicOff size={17} strokeWidth={1.75} />
       )}
     </button>
   )

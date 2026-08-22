@@ -14,7 +14,20 @@ export function formatTime(ts) {
   }
 }
 
-/** Turn the first user message into a sidebar-friendly conversation title. */
+/** "just now" / "12m" / "3h" / "5d" — compact enough for a dense list. */
+export function formatRelative(ts) {
+  const diff = Date.now() - ts
+  if (!Number.isFinite(diff) || diff < 60_000) return 'just now'
+  const mins = Math.floor(diff / 60_000)
+  if (mins < 60) return `${mins}m`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  if (days < 7) return `${days}d`
+  return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' })
+}
+
+/** Turn the first user message into a list-friendly conversation title. */
 export function titleFromMessage(text, max = 38) {
   const clean = String(text).replace(/\s+/g, ' ').trim()
   if (!clean) return 'New chat'

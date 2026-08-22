@@ -35,18 +35,16 @@ function CodeBlock({ language, code }) {
   }
 
   return (
-    <div className="group/code relative my-3 rounded-xl overflow-hidden border border-line bg-[var(--bg-deep)]">
-      <div className="flex items-center justify-between px-3.5 py-2 border-b border-line bg-surface">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">
-          {language || 'code'}
-        </span>
+    <div className="my-3 overflow-hidden rounded-lg border border-line">
+      <div className="flex items-center justify-between border-b border-line bg-surface px-3 py-1.5">
+        <span className="label text-fg-subtle">{language || 'code'}</span>
         <button
           type="button"
           onClick={copy}
           aria-label="Copy code"
-          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] text-fg-muted hover:text-fg hover:bg-surface-strong transition"
+          className="label flex items-center gap-1.5 rounded px-1.5 py-1 text-fg-subtle transition-colors hover:bg-surface-strong hover:text-fg"
         >
-          {copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+          {copied ? <Check size={12} strokeWidth={2} /> : <Copy size={12} strokeWidth={2} />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>

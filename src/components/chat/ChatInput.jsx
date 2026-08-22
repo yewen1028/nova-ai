@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Paperclip, Square, X } from 'lucide-react'
 import { VoiceButton } from '../voice/VoiceButton.jsx'
 import { VoiceVisualizer } from '../voice/VoiceVisualizer.jsx'
+import { ModelSelector } from './ModelSelector.jsx'
+import { Measure } from '../layout/AppShell.jsx'
+import { useBloub } from '../bloub/BloubContext.jsx'
 import { cn } from '../../lib/utils.js'
 
-const MAX_ROWS_PX = 200
+const MAX_HEIGHT = 200
 
 export function ChatInput({
   value,
@@ -16,17 +19,20 @@ export function ChatInput({
   speech,
   voiceInputEnabled,
   onOpenVoiceMode,
+  model,
+  onModelChange,
 }) {
   const textareaRef = useRef(null)
   const fileRef = useRef(null)
   const [attachments, setAttachments] = useState([])
+  const { react } = useBloub()
 
-  // Auto-grow the textarea up to a cap, then scroll internally.
+  // Auto-grow up to a cap, then scroll internally.
   useEffect(() => {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, MAX_ROWS_PX)}px`
+    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`
   }, [value])
 
   const canSend = value.trim().length > 0 && !isLoading
@@ -34,6 +40,7 @@ export function ChatInput({
   const submit = () => {
     if (!canSend) return
     if (speech.isListening) speech.stop()
+    react('burst')
     onSend(value.trim())
     setAttachments([])
   }
@@ -49,22 +56,22 @@ export function ChatInput({
 
   const onPickFiles = (e) => {
     const files = Array.from(e.target.files ?? []).slice(0, 4)
+    if (files.length) react('wide')
     setAttachments((prev) => [...prev, ...files.map((f) => ({ name: f.name, size: f.size }))])
     e.target.value = ''
   }
 
   const listening = speech.isListening
-  const liveText = speech.liveText
 
   return (
-    <div className="shrink-0 px-3 sm:px-6 pb-3 sm:pb-5 pt-1">
-      <div className="mx-auto w-full max-w-3xl">
-        {/* voice error */}
+    <div className="shrink-0 border-t border-line bg-paper pb-3 pt-3 sm:pb-5">
+      <Measure>
         {speech.error && (
-          <div className="mb-2 flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 animate-pop">
+          <div className="hatch mb-2.5 flex items-start gap-3 rounded-lg border border-line-strong px-3.5 py-2.5 animate-pop">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold">{speech.error.title}</p>
-              <p className="mt-0.5 text-[12px] text-fg-muted leading-relaxed">
+              <p className="label">Microphone</p>
+              <p className="mt-1 text-[12.5px] font-medium">{speech.error.title}</p>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-fg-muted">
                 {speech.error.message}
               </p>
             </div>
@@ -72,81 +79,62 @@ export function ChatInput({
               type="button"
               onClick={speech.dismissError}
               aria-label="Dismiss"
-              className="p-1 rounded-lg text-fg-subtle hover:text-fg transition"
+              className="rounded p-1 text-fg-subtle transition-colors hover:text-fg"
             >
               <X size={14} />
             </button>
           </div>
         )}
 
-        {/* listening banner */}
         {listening && (
-          <div className="mb-2 flex items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-2.5 animate-pop">
-            <VoiceVisualizer active bars={7} height={18} />
-            <p className="flex-1 min-w-0 text-[13px]">
-              <span className="font-semibold text-accent">Listening…</span>{' '}
-              <span className="text-fg-muted truncate">
-                {liveText || 'Speak now — your words will appear in the composer.'}
-              </span>
+          <div className="mb-2.5 flex items-center gap-3 rounded-lg border border-line-strong px-3.5 py-2.5 animate-pop">
+            <VoiceVisualizer active bars={7} height={16} />
+            <p className="min-w-0 flex-1 truncate text-[12.5px] text-fg-muted">
+              <span className="label mr-2 text-fg">Listening</span>
+              {speech.liveText || 'Speak now — your words land in the composer.'}
             </p>
             <button
               type="button"
               onClick={speech.stop}
-              className="shrink-0 rounded-lg border border-line bg-surface-strong px-2.5 py-1 text-[11px] font-medium hover:border-line-strong transition"
+              className="label shrink-0 rounded border border-line px-2 py-1 transition-colors hover:border-line-strong"
             >
               Done
             </button>
           </div>
         )}
 
-        {/* attachments */}
         {attachments.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-2">
+          <div className="mb-2.5 flex flex-wrap items-center gap-2">
             {attachments.map((a, i) => (
               <span
                 key={`${a.name}-${i}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-strong px-2.5 py-1.5 text-[11px]"
+                className="inline-flex items-center gap-1.5 rounded border border-line px-2 py-1 text-[11px]"
               >
-                <Paperclip size={11} className="text-fg-subtle" />
+                <Paperclip size={11} strokeWidth={1.8} className="text-fg-subtle" />
                 <span className="max-w-[160px] truncate">{a.name}</span>
                 <button
                   type="button"
                   onClick={() => setAttachments((p) => p.filter((_, j) => j !== i))}
                   aria-label={`Remove ${a.name}`}
-                  className="text-fg-subtle hover:text-danger transition"
+                  className="text-fg-subtle transition-colors hover:text-fg"
                 >
                   <X size={11} />
                 </button>
               </span>
             ))}
-            <span className="self-center text-[11px] text-fg-subtle">
-              Attachments are a UI preview — file contents are not sent yet.
+            <span className="text-[11px] text-fg-subtle">
+              Preview only — file contents are not sent yet.
             </span>
           </div>
         )}
 
-        {/* composer */}
         <div
           className={cn(
-            'group relative flex items-end gap-1.5 rounded-3xl p-2 transition-all duration-300',
-            'glass-strong border border-line shadow-[var(--shadow-lg)]',
-            listening && 'ring-1 ring-accent/50',
+            'flex items-end gap-1 rounded-xl border bg-paper p-1.5 transition-colors duration-200',
+            'focus-within:border-ink',
+            listening ? 'border-ink' : 'border-line-strong',
           )}
         >
-          {/* glow ring on focus */}
-          <div
-            className="pointer-events-none absolute -inset-px rounded-3xl opacity-0 transition-opacity duration-300 group-focus-within:opacity-60"
-            style={{
-              background:
-                'linear-gradient(120deg, var(--accent), var(--accent-2)) border-box',
-              WebkitMask:
-                'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-              WebkitMaskComposite: 'xor',
-              maskComposite: 'exclude',
-              padding: 1,
-            }}
-          />
-
           <input
             ref={fileRef}
             type="file"
@@ -161,9 +149,9 @@ export function ChatInput({
             onClick={() => fileRef.current?.click()}
             title="Attach files"
             aria-label="Attach files"
-            className="grid place-items-center h-10 w-10 shrink-0 rounded-xl text-fg-muted hover:text-fg hover:bg-surface-strong transition active:scale-95"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-fg-subtle transition-colors hover:bg-surface-strong hover:text-fg"
           >
-            <Paperclip size={18} strokeWidth={1.9} />
+            <Paperclip size={17} strokeWidth={1.75} />
           </button>
 
           <textarea
@@ -172,14 +160,11 @@ export function ChatInput({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={listening ? 'Listening…' : 'Type a message…'}
+            onFocus={() => react('wide')}
+            placeholder={listening ? 'Listening…' : 'Message Nova'}
             aria-label="Message"
-            className={cn(
-              'flex-1 min-w-0 resize-none bg-transparent outline-none',
-              'px-1.5 py-2.5 text-[15px] leading-relaxed placeholder:text-fg-subtle',
-              'scroll-thin',
-            )}
-            style={{ maxHeight: MAX_ROWS_PX }}
+            className="min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed outline-none scroll-thin placeholder:text-fg-subtle"
+            style={{ maxHeight: MAX_HEIGHT }}
           />
 
           <VoiceButton
@@ -192,12 +177,15 @@ export function ChatInput({
           {isLoading ? (
             <button
               type="button"
-              onClick={onStop}
+              onClick={() => {
+                react('blink')
+                onStop()
+              }}
               title="Stop generating"
               aria-label="Stop generating"
-              className="grid place-items-center h-10 w-10 shrink-0 rounded-xl border border-line bg-surface-strong text-fg hover:border-line-strong transition active:scale-95"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line-strong transition-colors hover:bg-surface-strong"
             >
-              <Square size={15} strokeWidth={2.2} className="fill-current" />
+              <Square size={13} strokeWidth={2.4} className="fill-current" />
             </button>
           ) : (
             <button
@@ -207,37 +195,33 @@ export function ChatInput({
               title="Send message"
               aria-label="Send message"
               className={cn(
-                'grid place-items-center h-10 w-10 shrink-0 rounded-xl text-white',
-                'transition-all duration-200 active:scale-95',
-                'disabled:cursor-not-allowed disabled:shadow-none',
-                !canSend && 'border border-line text-fg-subtle opacity-60',
-                canSend && 'shadow-[0_6px_20px_-6px_var(--accent)] hover:scale-105',
+                'grid h-9 w-9 shrink-0 place-items-center rounded-md transition-all duration-150',
+                canSend
+                  ? 'invert-block active:scale-[0.94] hover:opacity-85'
+                  : 'cursor-not-allowed border border-line text-fg-subtle',
               )}
-              style={{
-                background: canSend
-                  ? 'linear-gradient(135deg, var(--accent), var(--accent-2))'
-                  : 'var(--surface-strong)',
-              }}
             >
-              <ArrowUp size={18} strokeWidth={2.4} />
+              <ArrowUp size={17} strokeWidth={2.2} />
             </button>
           )}
         </div>
 
-        <p className="mt-2 px-1 text-center text-[11px] text-fg-subtle">
-          <span className="hidden sm:inline">
-            {enterToSend ? 'Enter to send · Shift + Enter for a new line · ' : 'Ctrl + Enter to send · '}
-          </span>
-          <button
-            type="button"
-            onClick={onOpenVoiceMode}
-            className="underline underline-offset-2 hover:text-fg-muted transition"
-          >
-            Voice Mode
-          </button>
-          <span className="hidden sm:inline"> · NOVA can make mistakes. Verify important info.</span>
-        </p>
-      </div>
+        <div className="mt-2 flex items-center justify-between gap-3 px-1">
+          <ModelSelector value={model} onChange={onModelChange} />
+          <p className="label truncate text-fg-subtle">
+            <span className="hidden sm:inline">
+              {enterToSend ? 'Enter to send · Shift+Enter newline · ' : 'Ctrl+Enter to send · '}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenVoiceMode}
+              className="underline underline-offset-2 transition-colors hover:text-fg"
+            >
+              Voice
+            </button>
+          </p>
+        </div>
+      </Measure>
     </div>
   )
 }
