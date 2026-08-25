@@ -166,8 +166,17 @@ the offending credential back in a `401` body.
 ### Deploying
 
 `server/chatProxy.js` is a plain `(req, res, next)` handler with no framework
-dependency — mount it in Express or wrap it in a serverless function. Two things
-must change first:
+dependency. Vite mounts it at `/api/chat` for `dev` and `preview` only, so a
+static production build has no such endpoint — the browser's POST lands on the
+host's 404 page and the UI reports "AI service returned 404". `api/chat.js`
+wraps the same handler as a Node serverless function, which Vercel (and any host
+that runs `api/*.js`) picks up automatically; `vercel.json` sets the build
+output, a 60s function budget matching `UPSTREAM_TIMEOUT_MS`, and an SPA rewrite
+that leaves `/api/*` alone. Set `AI_API_KEY`, `AI_API_URL` and `AI_MODEL` as
+environment variables on the host — without the key the endpoint answers 503 and
+the UI falls back to demo mode.
+
+Mounting it in Express instead works the same way. Two things must change first:
 
 1. **The rate limiter is per-process** (in-memory `Map`). Behind more than one
    replica the effective limit multiplies by the number of instances. Back it
@@ -178,7 +187,9 @@ must change first:
 
 Set `TRUST_PROXY=1` **only** behind a proxy that overwrites `X-Forwarded-For`.
 Otherwise clients forge the header and mint unlimited identities, defeating the
-limiter entirely.
+limiter entirely. `api/chat.js` defaults it to `1`, because behind a serverless
+edge `req.socket.remoteAddress` is the proxy and every visitor would otherwise
+share a single rate-limit bucket.
 
 ---
 
